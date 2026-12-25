@@ -116,6 +116,12 @@
       box-shadow: inset 0 0 0 1px rgba(168,116,58,.6); }
     .hud .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--bronze), var(--gold)); }
     .hud.dead { opacity: .45; filter: grayscale(.6); }
+    /* Schmale Fenster (Handy hochkant): beide Spieler-Karten nebeneinander, ohne Überlappung */
+    @media (max-width: 500px) {
+      .hud { min-width: 0; width: calc(50% - 12px); box-sizing: border-box; padding: 8px 10px; bottom: 8px; }
+      #hud1 { left: 8px; } #hud2 { right: 8px; }
+      .hud .hearts { font-size: 18px; letter-spacing: 1px; }
+    }
 
     /* ---------- Lebensbalken des Königs (oben) ---------- */
     #bossbar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: min(600px, 70vw);
@@ -191,6 +197,13 @@
     .tuthint { margin-top: 22px; font-size: 15px; font-weight: 600; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
     .tutcard.slide { animation: tutin .3s ease-out; }
     @keyframes tutin { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* Weniger Bewegung: kein Pulsieren, Zittern oder Aufploppen (Hinweise bleiben farbig sichtbar) */
+    @media (prefers-reduced-motion: reduce) {
+      .press, #bossbar.enraged .bbar, .hud.hit, .hud.low, #banner.pop .big, .tutcard.slide { animation: none; }
+      .hud.hit, .hud.low { box-shadow: 0 0 0 3px #ff2020; }
+      #hurt.on { animation-duration: .25s; }
+    }
 
     #fps { position: fixed; top: 10px; right: 12px; font: 600 12px ui-monospace, monospace; opacity: .45; }
   </style>

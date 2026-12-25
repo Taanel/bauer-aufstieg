@@ -43,6 +43,7 @@ export const CONFIG = {
     },
     pause: 'Escape',         // Pause an/aus (für beide)
     toTitle: 'KeyM',         // in der Pause: zurück zum Titelbildschirm
+    mute: 'KeyT',            // Ton an/aus (jederzeit)
   },
 
   // ---------- Spieler (Bauer) ----------
@@ -319,7 +320,7 @@ export const CONFIG = {
 
   // Nachbesserungen für die Maps aus Blender
   mapFix: {
-    excludePrefixes: ['Tot_', 'Ma_', 'Tuong_', 'Xe_', 'Hau_', 'Vua_'], // Figuren in der Map-Szene werden entfernt
+    excludePrefixes: ['Tot_', 'Ma_', 'Tuong_', 'Xe_', 'Hau_', 'Vua_', 'Ten_'], // Figuren und Namensschilder (Ten_) in der Map-Szene werden entfernt
     boardGlow: 0.25,         // Leuchten der Brettfelder (1 = wie in Blender)
     decoGlow: 1,             // Leuchten der Deko (Glühwürmchen, Schnee, Funken …), 1 = wie in Blender. Pro Map änderbar mit decoGlow
     glowCap: 4,            // Obergrenze fürs Leuchten: verhindert, dass alles weiß überstrahlt (Farbe bleibt sichtbar)

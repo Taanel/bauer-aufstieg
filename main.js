@@ -29,6 +29,17 @@ const P = CONFIG.player;
 const E = CONFIG.enemyPawn;
 const B = CONFIG.boss;
 const J = CONFIG.juice;
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// Ton stumm (Taste T); die Wahl merkt sich der Browser
+let masterBus = null;
+let muted = false;
+try { muted = localStorage.getItem('bauer-stumm') === '1'; } catch (e) {}
+function toggleMute() {
+  muted = !muted;
+  try { localStorage.setItem('bauer-stumm', muted ? '1' : '0'); } catch (e) {}
+  if (masterBus) masterBus.gain.value = muted ? 0 : CONFIG.sound.volume;
+}
 const BOARD_HALF = 4;   // Brett geht von -4 bis +4 (8×8 Felder)
 
 // ============================================================
@@ -186,7 +197,8 @@ function initAudio() {
   const comp = audio.createDynamicsCompressor();     // verhindert Übersteuern bei vielen Tönen
   comp.connect(audio.destination);
   const master = audio.createGain();
-  master.gain.value = S.volume;
+  master.gain.value = muted ? 0 : S.volume;
+  masterBus = master;
   master.connect(comp);
   sfxBus = audio.createGain(); sfxBus.connect(master);
   musicBus = audio.createGain(); musicBus.gain.value = S.music ? S.musicVolume : 0; musicBus.connect(master);
@@ -552,6 +564,7 @@ function makeWarnSegments(segs, width) {
 function removeWarning(w) {
   if (!w) return;
   scene.remove(w);
+  w.traverse((o) => o.geometry?.dispose());     // jede Warnfläche hat eine eigene Form
   const i = warnings.indexOf(w);
   if (i >= 0) warnings.splice(i, 1);
 }
@@ -617,7 +630,11 @@ function makeActor(key) {
   };
 }
 
-function removeActor(a) { scene.remove(a.root); }
+// Figur entfernen und ihre eigenen Formen (Ringe, LP-Punkte) aus dem Grafikspeicher nehmen
+function removeActor(a) {
+  scene.remove(a.root);
+  a.root.traverse((o) => { if (o.geometry?.userData.own) o.geometry.dispose(); });
+}
 
 // Blender-Animation für ein Ereignis abspielen, falls in config.js eingetragen.
 function playEvent(a, event, loop = false) {
@@ -648,6 +665,7 @@ function setOpacity(a, value) {
 function makeHpDots(a, count, color, size = 0.055) {
   const group = new THREE.Group();
   const geo = new THREE.SphereGeometry(size, 10, 8);
+  geo.userData.own = true;               // gehört nur dieser Figur → removeActor gibt sie frei
   const mat = new THREE.MeshBasicMaterial({ color });
   const dots = [];
   for (let i = 0; i < count; i++) {
@@ -670,6 +688,7 @@ function makeRing(inner, outer, color, opacity) {
   );
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.015;
+  ring.geometry.userData.own = true;
   return ring;
 }
 function setRingFraction(ring, f) {
@@ -1891,6 +1910,7 @@ window.addEventListener('keydown', (e) => {
   if (PREVENT.has(e.code)) e.preventDefault();
   if (!audio) initAudio();                      // Browser erlauben Ton erst nach einer Taste
   if (e.repeat) return;
+  if (e.code === CONFIG.keys.mute) { toggleMute(); return; }
 
   // ---------- Tutorial: weiter mit Leertaste/Enter, überspringen mit Esc ----------
   if (state.mode === 'tutorial') {
@@ -1944,7 +1964,13 @@ function setPaused(on) {
   show(ui.pause, on);
   if (audio) on ? audio.suspend() : audio.resume();   // Töne anhalten
 }
-window.addEventListener('blur', () => keysDown.clear());    // Fenster verlassen: keine Taste "klebt"
+// Fenster verlassen: keine Taste "klebt", und das Spiel pausiert von selbst
+function autoPause() {
+  keysDown.clear();
+  if (!state.paused && !fading && PAUSABLE.includes(state.mode)) setPaused(true);
+}
+window.addEventListener('blur', autoPause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
 
 // ============================================================
 // 10. Laden und Game Loop
@@ -2051,7 +2077,8 @@ function loop(now) {
   placeCamera(orbit ? state.titleAngle : 0, camZoom, camFx, camFz);
   if (state.shake > 0) {
     state.shake -= rawDt;
-    const s = J.shakeStrength * state.shakeMul * Math.max(0, state.shake / J.shakeTime);
+    // Wer im Gerät "Bewegung reduzieren" eingestellt hat, bekommt kein Kamera-Wackeln
+    const s = calm.matches ? 0 : J.shakeStrength * state.shakeMul * Math.max(0, state.shake / J.shakeTime);
     if (state.shake <= 0) state.shakeMul = 1;
     camera.position.x += (Math.random() - 0.5) * s;
     camera.position.y += (Math.random() - 0.5) * s;

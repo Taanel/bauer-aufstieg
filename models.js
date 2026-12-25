@@ -82,6 +82,26 @@ function clipsFor(root, animations) {
     names.has(THREE.PropertyBinding.parseTrackName(t.name).nodeName)));
 }
 
+// Alle Maps liegen in derselben .glb-Datei. Jede Datei nur einmal lesen und entpacken,
+// danach teilen sich die Maps das Ergebnis (spart Ladezeit und Speicher).
+const mapFileCache = new Map();
+function loadMapFile(url) {
+  if (!mapFileCache.has(url)) mapFileCache.set(url, loadGLB(url));
+  return mapFileCache.get(url);
+}
+
+// Eigene Materialien pro Map, weil fixMapMaterials() Werte darin verändert.
+function copyMaterials(root) {
+  const copies = new Map();   // gleiches Material innerhalb einer Map bleibt geteilt
+  const copy = (m) => {
+    if (!copies.has(m)) copies.set(m, m.clone());
+    return copies.get(m);
+  };
+  root.traverse((o) => {
+    if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(copy) : copy(o.material);
+  });
+}
+
 // ---------- Normalisieren ----------
 // Macht aus jedem Modell eine Figur mit gleicher Höhe, Fuß auf y = 0,
 // mittig im Feld. Aufbau:  wrapper (bewegt das Spiel)  →  inner (Korrektur)  →  Modell
@@ -417,7 +437,7 @@ export async function loadModels() {
   const mapList = CONFIG.titleMap ? [...CONFIG.maps, CONFIG.titleMap] : CONFIG.maps;   // letzte = Titel-Map
   const loaded = await Promise.all([
     loadGLB(CONFIG.modelFiles.pieces),
-    ...mapList.map((m) => loadGLB(m.file)),
+    ...mapList.map((m) => loadMapFile(m.file)),
     ...singleFiles.map((f) => (f ? loadGLB(f) : null)),
   ]);
   const piecesFile = loaded[0];
@@ -457,6 +477,7 @@ export async function loadModels() {
       if (source) {
         const mapScene = deepClone(source);
         removeExcluded(mapScene);
+        copyMaterials(mapScene);
         const group = normalizeMap(mapScene, cfg.board || CONFIG.modelNames.board);
         fixMapMaterials(group, cfg);
         // nur Animationen, deren Objekte noch in der Map sind (nicht die der entfernten Figuren)
