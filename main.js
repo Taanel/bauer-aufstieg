@@ -857,6 +857,7 @@ function resetPlayer(p) {
   p.root.visible = true;
   p.body.visible = true;
   setOpacity(p, 1);
+  p.hud.classList.remove('hit');      // sonst zittert die Tafel beim Neustart noch einmal
   p.hudKey = '';
 }
 
@@ -1064,6 +1065,7 @@ function healPlayer(q, amount, color) {
   for (let i = 0; i < 14; i++) {        // grüne Funken steigen auf
     addParticle(color, q.x + (Math.random() - 0.5) * 0.6, 0.1, q.z + (Math.random() - 0.5) * 0.6, 0, 2 + Math.random() * 2, 0, 0.6 + Math.random() * 0.4);
   }
+  q.hud.classList.remove('hit');        // Heilen darf nicht wie ein Treffer aussehen
   q.hudKey = '';                        // Herzen in der Anzeige neu zeichnen
 }
 // Gefallenen Spieler wieder aufstellen
@@ -1808,7 +1810,7 @@ function openMenu() {
   removeBoss();
   hideAllScreens();
   showMap(mapForRound(state.round + 1));          // Map schon wechseln, hinter dem Menü
-  players.forEach((p) => { resetPlayer(p); });
+  players.forEach((p) => { resetPlayer(p); updateHud(p); });   // Tafeln zeigen schon die vollen Herzen
   // Auswahl startet bei der NEU erbeuteten Fähigkeit (ganz rechts) – wer seine alte behalten will, wählt sie mit links/rechts
   state.menuSel = players.map(() => state.unlocked.length - 1);
   state.menuReady = [false, false];

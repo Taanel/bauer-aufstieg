@@ -141,6 +141,8 @@
     #menu h2 { margin: 0; font-size: clamp(40px, 5.5vw, 70px); }
     .cards { display: flex; gap: 24px; margin-top: 18px; }
     .card { position: relative; width: 210px; padding: 26px 16px 20px; transition: transform .15s; }
+    /* schmales Fenster: Karten verkleinern, damit auch 4 Stück nebeneinander passen */
+    @media (max-width: 1080px) { .cards:has(.card:nth-child(4)) { zoom: .74; } }
     .card .icon { font-size: 70px; line-height: 1; color: var(--amber);
       text-shadow: 0 0 18px rgba(255,170,60,.9), 0 0 40px rgba(255,140,30,.5); }
     .card .cname { margin-top: 10px; font-family: var(--font-title); font-size: 22px; letter-spacing: .08em; color: var(--gold); }
@@ -174,6 +176,8 @@
     /* wenig Leben: Tafel pulsiert rot */
     .hud.low { animation: hudlow 0.8s ease-in-out infinite; }
     @keyframes hudlow { 50% { box-shadow: 0 0 0 2px #ff2020, 0 0 24px rgba(255,30,30,.8); } }
+    /* Treffer bei wenig Leben: erst zittern, dann weiter pulsieren */
+    .hud.low.hit { animation: hudhit .4s ease-out, hudlow .8s ease-in-out .4s infinite; }
     /* fliegende Schadenszahlen über den Figuren */
     #floats { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
     .dmg { position: absolute; left: 0; top: 0; font-family: var(--font-title); font-weight: 700; white-space: nowrap;
@@ -200,7 +204,7 @@
 
     /* Weniger Bewegung: kein Pulsieren, Zittern oder Aufploppen (Hinweise bleiben farbig sichtbar) */
     @media (prefers-reduced-motion: reduce) {
-      .press, #bossbar.enraged .bbar, .hud.hit, .hud.low, #banner.pop .big, .tutcard.slide { animation: none; }
+      .press, #bossbar.enraged .bbar, .hud.hit, .hud.low, .hud.low.hit, #banner.pop .big, .tutcard.slide { animation: none; }
       .hud.hit, .hud.low { box-shadow: 0 0 0 3px #ff2020; }
       #hurt.on { animation-duration: .25s; }
     }
